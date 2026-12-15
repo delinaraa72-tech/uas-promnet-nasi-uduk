@@ -15,6 +15,8 @@ class OrderController extends Controller
     // Menampilkan riwayat pesanan milik pelanggan yang sedang login
     public function index()
     {
+        if ($redirect = $this->tolakAdmin()) return $redirect;
+
         $orders = Order::with('items.product')
             ->where('user_id', Auth::id())
             ->latest()
@@ -26,6 +28,8 @@ class OrderController extends Controller
     // Menampilkan halaman konfirmasi checkout
     public function checkout()
     {
+        if ($redirect = $this->tolakAdmin()) return $redirect;
+
         $cart = session()->get('cart', []);
 
         if (count($cart) === 0) {
@@ -43,6 +47,8 @@ class OrderController extends Controller
     // Memproses penyimpanan transaksi & pengurangan stok otomatis
     public function processCheckout(Request $request)
     {
+        if ($redirect = $this->tolakAdmin()) return $redirect;
+
         $cart = session()->get('cart', []);
 
         if (count($cart) === 0) {
@@ -73,7 +79,6 @@ class OrderController extends Controller
             }
 
             // 1. Simpan Header Transaksi ke tabel orders
-           // 1. Simpan Header Transaksi ke tabel orders
             $infoPengiriman = 'Alamat: ' . $request->alamat_pengiriman;
             if ($request->filled('catatan')) {
                 $infoPengiriman .= ' | Catatan: ' . $request->catatan;
@@ -115,7 +120,8 @@ class OrderController extends Controller
             return back()->with('error', 'Terjadi kesalahan saat memproses pesanan. Silakan coba lagi.');
         }
     }
-        public function cancel(Order $order)
+
+    public function cancel(Order $order)
     {
         // Validasi sebelum membatalkan pesanan
         // 1. Pastikan pesanan milik pelanggan yang sedang login
@@ -141,6 +147,7 @@ class OrderController extends Controller
 
         return back()->with('success', 'Pesanan ' . $order->kode_transaksi . ' berhasil dibatalkan dan stok telah dikembalikan.');
     }
+
     // Menampilkan struk pesanan untuk pelanggan atau admin
     public function receipt(Order $order)
     {
@@ -157,5 +164,16 @@ class OrderController extends Controller
         $order->load(['user', 'items.product']);
 
         return view('orders.receipt', compact('order'));
+    }
+
+    // Mencegah akun Admin mengakses fitur pemesanan pelanggan
+    private function tolakAdmin()
+    {
+        if (auth()->check() && auth()->user()->role === 'admin') {
+            return redirect()->route('admin.dashboard')
+                ->with('error', 'Akun Admin tidak dapat melakukan transaksi pembelian.');
+        }
+
+        return null;
     }
 }

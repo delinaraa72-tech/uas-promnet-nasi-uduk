@@ -10,6 +10,8 @@ class CartController extends Controller
     // Menampilkan halaman keranjang belanja
     public function index()
     {
+        if ($redirect = $this->tolakAdmin()) return $redirect;
+
         $cart = session()->get('cart', []);
         $total = 0;
 
@@ -23,6 +25,8 @@ class CartController extends Controller
     // Menambahkan menu ke keranjang (Session)
     public function add(Request $request, $id)
     {
+        if ($redirect = $this->tolakAdmin()) return $redirect;
+
         $product = Product::findOrFail($id);
 
         if ($product->stok < 1) {
@@ -54,6 +58,8 @@ class CartController extends Controller
     // Mengubah jumlah porsi item di keranjang
     public function update(Request $request, $id)
     {
+        if ($redirect = $this->tolakAdmin()) return $redirect;
+
         $request->validate([
             'qty' => 'required|integer|min:1',
         ]);
@@ -75,6 +81,8 @@ class CartController extends Controller
     // Menghapus item dari keranjang
     public function remove($id)
     {
+        if ($redirect = $this->tolakAdmin()) return $redirect;
+
         $cart = session()->get('cart', []);
 
         if (isset($cart[$id])) {
@@ -83,5 +91,16 @@ class CartController extends Controller
         }
 
         return back()->with('success', 'Menu dihapus dari keranjang.');
+    }
+
+    // Mencegah akun Admin mengakses fitur keranjang belanja
+    private function tolakAdmin()
+    {
+        if (auth()->check() && auth()->user()->role === 'admin') {
+            return redirect()->route('admin.dashboard')
+                ->with('error', 'Akun Admin tidak dapat melakukan transaksi pembelian.');
+        }
+
+        return null;
     }
 }

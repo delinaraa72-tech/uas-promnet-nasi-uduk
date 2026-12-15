@@ -121,9 +121,6 @@
                     <a href="{{ route('profile.edit') }}" class="nav-item nav-link">
                         <i class="fa fa-user-cog me-2"></i>Profil Saya
                     </a>
-                    <a href="{{ url('/') }}" class="nav-item nav-link text-success">
-                        <i class="fa fa-globe me-2"></i>Lihat Web Depan
-                    </a>
                 </div>
             </nav>
         </div>
